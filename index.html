@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Колесо 1-6</title>
+
+<style>
+body{
+    margin:0;
+    background:#202124;
+    color:#fff;
+    font-family:Arial,sans-serif;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    height:100vh;
+}
+
+h1{
+    margin-bottom:20px;
+}
+
+#wrapper{
+    position:relative;
+    width:500px;
+    height:500px;
+}
+
+#pointer{
+    position:absolute;
+    top:-5px;
+    left:50%;
+    transform:translateX(-50%);
+    width:0;
+    height:0;
+    border-left:22px solid transparent;
+    border-right:22px solid transparent;
+    border-top:45px solid red;
+    z-index:100;
+}
+
+canvas{
+    width:500px;
+    height:500px;
+    border-radius:50%;
+}
+
+button{
+    margin-top:25px;
+    padding:12px 35px;
+    font-size:22px;
+    border:none;
+    border-radius:10px;
+    cursor:pointer;
+}
+
+#result{
+    margin-top:20px;
+    font-size:32px;
+    font-weight:bold;
+}
+</style>
+</head>
+
+<body>
+
+<h1>🎡 Колесо удачи</h1>
+
+<div id="wrapper">
+    <div id="pointer"></div>
+    <canvas id="wheel" width="500" height="500"></canvas>
+</div>
+
+<button id="spinBtn">Крутить</button>
+
+<div id="result"></div>
+
+<script>
+
+const canvas=document.getElementById("wheel");
+const ctx=canvas.getContext("2d");
+
+const numbers=["1","2","3","4","5","6","7","8"];
+
+const colors=[
+"#ff4d4d",
+"#ffaa00",
+"#ffee00",
+"#33cc33",
+"#3399ff",
+"#aa55ff"
+];
+
+const cx=250;
+const cy=250;
+const radius=235;
+const sector=360/numbers.length;
+
+let currentRotation=0;
+let spinning=false;
+
+function draw(rotationDeg){
+
+    ctx.clearRect(0,0,500,500);
+
+    const rot=rotationDeg*Math.PI/180;
+
+    for(let i=0;i<numbers.length;i++){
+
+        const start=rot+i*2*Math.PI/numbers.length;
+        const end=start+2*Math.PI/numbers.length;
+
+        ctx.beginPath();
+        ctx.moveTo(cx,cy);
+        ctx.arc(cx,cy,radius,start,end);
+        ctx.closePath();
+
+        ctx.fillStyle=colors[i];
+        ctx.fill();
+
+        ctx.save();
+
+        ctx.translate(cx,cy);
+        ctx.rotate(start+(end-start)/2);
+
+        ctx.fillStyle="white";
+        ctx.font="bold 40px Arial";
+        ctx.textAlign="right";
+        ctx.textBaseline="middle";
+
+        ctx.fillText(numbers[i],190,0);
+
+        ctx.restore();
+    }
+
+    // центр
+
+    ctx.beginPath();
+    ctx.arc(cx,cy,40,0,Math.PI*2);
+    ctx.fillStyle="#ffffff";
+    ctx.fill();
+
+}
+
+draw(currentRotation);
+
+document.getElementById("spinBtn").onclick=function(){
+
+    if(spinning) return;
+
+    spinning=true;
+
+    document.getElementById("result").innerHTML="";
+
+    // случайное число
+    const winner=Math.floor(Math.random()*6);
+
+    // центр сектора
+    const centerAngle=winner*sector+sector/2;
+
+    // стрелка сверху (270°)
+    const target=270-centerAngle;
+
+    const spins=5+Math.floor(Math.random()*4);
+
+    const finalRotation=currentRotation+
+        spins*360+
+        ((target-currentRotation)%360+360)%360;
+
+    const start=currentRotation;
+
+    const duration=4500;
+    const startTime=performance.now();
+
+    function animate(t){
+
+        let p=(t-startTime)/duration;
+
+        if(p>1)p=1;
+
+        const ease=1-Math.pow(1-p,4);
+
+        currentRotation=start+(finalRotation-start)*ease;
+
+        draw(currentRotation);
+
+        if(p<1){
+
+            requestAnimationFrame(animate);
+
+        }else{
+
+            currentRotation=((finalRotation%360)+360)%360;
+
+            draw(currentRotation);
+
+            document.getElementById("result").innerHTML=
+            "🎉 Выпало: <span style='color:#00ff99'>"+numbers[winner]+"</span>";
+
+            spinning=false;
+
+        }
+
+    }
+
+    requestAnimationFrame(animate);
+
+};
+
+</script>
+
+</body>
+</html>
